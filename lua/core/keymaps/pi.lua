@@ -36,6 +36,15 @@ map("n", "<Leader>a>", function()
   require("pi.slots").cycle_primary(1)
 end, { desc = "pi: cycle primary slot" })
 
+map("n", "<Leader>a.", function()
+  require("pi.slots").toggle_idle()
+end, { desc = "pi: hide/show idle slots" })
+
+-- Count: 12<leader>w  |  Or: <leader>w then type digits (timeout / Enter)
+map("n", "<Leader>w", function()
+  require("pi.slots").focus_ask()
+end, { desc = "pi: focus slot #N as master" })
+
 map({ "n", "i", "x" }, "<Leader>ax", function()
   vim.cmd("stopinsert")
   require("pi").interrupt()

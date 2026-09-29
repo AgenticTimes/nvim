@@ -85,12 +85,19 @@ return {
         },
         busy_submit = "steer",
         write_on_accept = true,
+        -- Keep --no-extensions; whitelist only RPC-useful packages via -e.
+        -- Prefer installed path (npm: re-installs every spawn).
+        -- nvim_subagent_bridge is loaded automatically when subagent_windows=true.
+        extensions = {
+          "~/.pi/agent/npm/node_modules/pi-subagents",
+        },
+        subagent_windows = true, -- satellite ◇ panes for each subagent spawn
         window = {
           layout = "float",
           width = 1.0,
           height = 1.0,
           border = "rounded",
-          winblend = 18,
+          winblend = 0, -- opaque: don't let file explorer bleed through
         },
       })
       -- 避免 nvim-cmp 抢走 pi input 的 <CR>

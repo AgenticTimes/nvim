@@ -45,6 +45,11 @@ map("n", "<Leader>w", function()
   require("pi.slots").focus_ask()
 end, { desc = "pi: focus slot #N as master" })
 
+-- Count: 7<leader>m  |  Or: <leader>m then digits; bare <leader>m restores tiles
+map("n", "<Leader>m", function()
+  require("pi.slots").maximize_ask()
+end, { desc = "pi: maximize slot #N / restore" })
+
 map({ "n", "i", "x" }, "<Leader>ax", function()
   vim.cmd("stopinsert")
   require("pi").interrupt()

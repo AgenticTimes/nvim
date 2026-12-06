@@ -106,6 +106,7 @@ return {
         { "<leader>u", group = "plugins", mode = { "n", "v" } },
         { "<leader>i", group = "insert", mode = { "n", "v" } },
         { "<leader>n", group = "notes", mode = { "n", "v" } },
+        { "<leader>m", group = "markdown", mode = { "n", "v" } },
         { "<leader><tab>", group = "workspace", mode = { "n", "v" } },
         { "<leader>[", group = "previous", mode = { "n", "v" } },
         { "<leader>]", group = "next", mode = { "n", "v" } },
@@ -177,7 +178,7 @@ return {
     },
     config = function()
        require("nvim-treesitter.configs").setup({
-         ensure_installed = { "lua", "vim", "vimdoc", "javascript", "python" },
+         ensure_installed = {}, -- 禁用自动下载 parser（网络拉取不到 GitHub release）
          highlight = { enable = true },
          incremental_selection = {
            enable = true,

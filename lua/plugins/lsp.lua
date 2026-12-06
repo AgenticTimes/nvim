@@ -22,7 +22,8 @@ return {
     config = function()
       require("mason-lspconfig").setup({
         -- 仅填 mason-registry 里存在的 lspconfig 名
-        ensure_installed = {
+        -- pi.nvim embed 实例（启动时无附加 UI）跳过自动下载，避免 mason 网络卡死整个会话
+        ensure_installed = (#vim.api.nvim_list_uis() == 0) and {} or {
           "jdtls",
           "gopls",
           "pyright",

@@ -36,7 +36,7 @@ opt.incsearch = true
 opt.mouse = "a"
 opt.clipboard = "unnamedplus"  -- 使用系统剪贴板（macOS provider 见 core/env.lua）
 opt.undofile = true
-opt.undodir = os.getenv("HOME") .. "/.local/state/nvim/undo//"
+opt.undodir = vim.fn.stdpath("state") .. "/undo//"
 opt.termguicolors = true
 opt.scrolloff = 8
 opt.sidescrolloff = 8
@@ -59,7 +59,8 @@ opt.fileencoding = "utf-8"
 
 -- GUI 字体设置（适用于 Neovim GUI 版本）
 if vim.fn.has("gui_running") == 1 then
-  -- 使用 PT Mono 字体，h16 表示大小 16
+  -- 使用 PT Mono 字体，h18 表示大小 18
   -- 如果系统没有安装 PT Mono，会自动使用默认字体
-  vim.opt.guifont = "PT Mono:h16"
+  -- 临时调整：,= 放大 / ,- 缩小
+  vim.opt.guifont = "PT Mono:h18"
 end

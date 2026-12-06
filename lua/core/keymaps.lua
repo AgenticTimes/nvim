@@ -156,6 +156,33 @@ map("n", "<Leader>fd", function()
   end
 end, { desc = "Find directory" })
 map("n", "<Leader>fr", fzf_lua("oldfiles"), { desc = "Recent files" })
+map("n", "<Leader>fn", function()
+  -- 默认前缀取当前文件所在目录（空 buffer 则取 cwd），可改成任意路径；
+  -- 输入时有文件名补全；父目录不存在会自动逐级创建。
+  local base = vim.fn.expand("%:p:h")
+  if base == "" then
+    base = vim.fn.getcwd()
+  end
+  local rel = vim.fn.input({ prompt = "新建文件: ", default = base .. "/", completion = "file" })
+  if rel == "" then
+    return
+  end
+  local path = vim.fn.expand(rel)
+  if vim.uv.fs_stat(path) then
+    vim.notify("文件已存在: " .. path, vim.log.levels.WARN)
+    vim.cmd("edit " .. vim.fn.fnameescape(path))
+    return
+  end
+  local dir = vim.fn.fnamemodify(path, ":h")
+  if dir ~= "" and not vim.uv.fs_stat(dir) then
+    local ok = pcall(vim.fn.mkdir, vim.fn.fnamemodify(dir, ":p"), "p")
+    if not ok then
+      vim.notify("无法创建目录: " .. dir, vim.log.levels.ERROR)
+      return
+    end
+  end
+  vim.cmd("edit " .. vim.fn.fnameescape(path))
+end, { desc = "New file (mkdir parents)" })
 map("n", "<Leader>fs", "<cmd>w<cr>", { desc = "Save file" })
 map("n", "<Leader>fS", function()
   vim.ui.input({ prompt = "Save as: ", default = vim.fn.expand("%:p") }, function(path)
@@ -537,30 +564,33 @@ map("n", "#", "#", { desc = "Search word under cursor backward" })
 
 -- ---------- code (SPC c) ----------
 -- 注意：SPC co / cO 留给 opencode（见 keymaps/opencode.lua）
-map("n", "<Leader>ca", function()
-  vim.lsp.buf.code_action()
-end, { desc = "LSP Execute code action" })
-map("n", "<Leader>cr", function()
-  vim.lsp.buf.rename()
-end, { desc = "LSP Rename" })
-map("n", "<Leader>cd", vim.lsp.buf.definition, { desc = "Jump to definition" })
+-- 无客户端时给出可行动提示，替代含糊的 "no locations found" 报错
+local function lsp_guard(fn)
+  return function()
+    if #vim.lsp.get_clients({ bufnr = 0 }) == 0 then
+      vim.notify(
+        ("无 LSP 客户端附加（filetype=%s）：该语言未配置服务器；:LspInfo 查看详情"):format(vim.bo.filetype),
+        vim.log.levels.WARN
+      )
+      return
+    end
+    fn()
+  end
+end
+map("n", "<Leader>ca", lsp_guard(vim.lsp.buf.code_action), { desc = "LSP Execute code action" })
+map("n", "<Leader>cr", lsp_guard(vim.lsp.buf.rename), { desc = "LSP Rename" })
+map("n", "<Leader>cd", lsp_guard(vim.lsp.buf.definition), { desc = "Jump to definition" })
 map("n", "<Leader>cD", function()
   local ok, fzf = pcall(require, "fzf-lua")
   if ok and fzf.lsp_references then
     fzf.lsp_references()
   else
-    vim.lsp.buf.references()
+    lsp_guard(vim.lsp.buf.references)()
   end
 end, { desc = "Jump to references" })
-map("n", "<Leader>ci", function()
-  vim.lsp.buf.implementation()
-end, { desc = "Find implementations" })
-map("n", "<Leader>ct", function()
-  vim.lsp.buf.type_definition()
-end, { desc = "Find type definition" })
-map("n", "<Leader>ck", function()
-  vim.lsp.buf.hover()
-end, { desc = "Jump to documentation" })
+map("n", "<Leader>ci", lsp_guard(vim.lsp.buf.implementation), { desc = "Find implementations" })
+map("n", "<Leader>ct", lsp_guard(vim.lsp.buf.type_definition), { desc = "Find type definition" })
+map("n", "<Leader>ck", lsp_guard(vim.lsp.buf.hover), { desc = "Jump to documentation" })
 map("n", "<Leader>cj", fzf_lua("lsp_workspace_symbols"), { desc = "Jump to symbol in current workspace" })
 map("n", "<Leader>cJ", fzf_lua("lsp_workspace_symbols"), { desc = "Jump to symbol in any workspace" })
 map("n", "<Leader>cf", function()
@@ -1372,29 +1402,14 @@ end, { desc = "Find references with preview" })
 map("n", "gi", vim.lsp.buf.implementation, { desc = "Go to implementation" })
 map("n", "K", vim.lsp.buf.hover, { desc = "Show documentation" })
 
-map("n", "<Leader>an", function()
-  local ok, annotate = pcall(require, "annotate")
-  if ok then
-    annotate.create_annotation()
-  else
-    vim.notify("annotate.nvim not available", vim.log.levels.WARN)
-  end
-end, { desc = "Annotation: add/edit (float)" })
-
-map("n", "<Leader>aN", function()
-  local ok, annotate = pcall(require, "annotate")
-  if ok then
-    annotate.delete_annotation()
-  else
-    vim.notify("annotate.nvim not available", vim.log.levels.WARN)
-  end
-end, { desc = "Annotation: delete" })
-
 -- 插件管理快捷键保留
 map("n", "<Leader>uu", function() vim.cmd("Lazy update") end, { desc = "Update all plugins" })
 map("n", "<Leader>uc", function() vim.cmd("Lazy check") end, { desc = "Check for updates" })
 map("n", "<Leader>us", function() vim.cmd("Lazy sync") end, { desc = "Sync plugins" })
 map("n", "<Leader>uh", function() vim.cmd("Lazy home") end, { desc = "Open Lazy home" })
+map("n", "<Leader>U", function()
+  require("core.keymap-usage").report(vim.v.count1 > 1 and vim.v.count1 or 30)
+end, { desc = "键位使用统计 (可带 count 指定天数)" })
 map("n", "<Leader>ul", function() vim.cmd("Lazy clean") end, { desc = "Clean unused plugins" })
 map("n", "<Leader>ui", function() vim.cmd("Lazy install") end, { desc = "Install missing plugins" })
 
@@ -1426,3 +1441,117 @@ if vim.fn.has("gui_running") == 1 then
     vim.notify("Font size: " .. new_size, vim.log.levels.INFO)
   end, { desc = "Decrease font size" })
 end
+
+-- ============================================================================
+-- Batch 7: SPC m（Markdown 预览）
+--   动作实现见 lua/custom/md-browser.lua；插件定义见 plugins/markdown.lua
+--   SPC m p  浏览器预览（切换）  markdown-preview.nvim；不可用时自动兜底导出 HTML
+--   SPC m P  停止预览服务
+--   SPC m r  缓冲区内渲染（切换）render-markdown.nvim
+--   SPC m b  编译预览二进制     需要 node / npm，首次使用与升级后执行
+--   SPC m D  预览诊断           打印二进制 / node / 服务状态
+--   SPC m h  兜底渲染到浏览器   不依赖插件，导出一份 HTML 快照
+-- ============================================================================
+
+local md = require("custom.md-browser")
+
+local function is_markdown_buf()
+  local fts = vim.g.mkdp_filetypes or { "markdown" }
+  local ft = vim.bo.filetype
+  for _, v in ipairs(fts) do
+    if v == ft then
+      return true
+    end
+  end
+  return false
+end
+
+map("n", "<Leader>mp", function()
+  if not is_markdown_buf() then
+    local ft = vim.bo.filetype
+    vim.notify(
+      "浏览器预览只在 markdown 缓冲区可用，当前 filetype：" .. (ft == "" and "<none>" or ft),
+      vim.log.levels.WARN
+    )
+    return
+  end
+  md.toggle()
+end, { desc = "Markdown: 浏览器预览（切换）" })
+
+map("n", "<Leader>mP", function()
+  md.stop()
+end, { desc = "Markdown: 停止预览" })
+
+map("n", "<Leader>mr", function()
+  local ok, rm = pcall(require, "render-markdown")
+  if not ok then
+    pcall(vim.cmd, "Lazy load render-markdown.nvim")
+    ok, rm = pcall(require, "render-markdown")
+  end
+  if not ok then
+    vim.notify("render-markdown.nvim 不可用", vim.log.levels.WARN)
+    return
+  end
+  rm.toggle()
+end, { desc = "Markdown: 缓冲区渲染（切换）" })
+
+map("n", "<Leader>mb", function()
+  vim.cmd("Lazy build markdown-preview.nvim")
+end, { desc = "Markdown: 编译预览二进制" })
+
+map("n", "<Leader>mD", function()
+  pcall(vim.cmd, "Lazy load markdown-preview.nvim")
+  vim.notify(md.doctor(), vim.log.levels.INFO, { title = "Markdown 预览诊断" })
+end, { desc = "Markdown: 预览诊断" })
+
+map("n", "<Leader>mh", function()
+  md.fallback("手动兜底渲染")
+end, { desc = "Markdown: 兜底渲染到浏览器" })
+
+-- ---------------------------------------------------------------------------
+-- 配置热重载（SPC rr 手动；保存本配置目录内 .lua 文件时自动触发）
+-- ---------------------------------------------------------------------------
+-- 清空 core/custom/plugins 模块缓存后按 init.lua 的顺序重新 require。
+-- 不重跑 core.bootstrap / lazy.setup —— 插件 spec 变动仍需 :Lazy 或重启；
+-- pi.nvim 插件代码（~/source/nvim-plugin/pi.nvim）改动需重启 nvim。
+local reload_config = function(quiet)
+  local errors = {}
+  for k in pairs(package.loaded) do
+    if k:match("^core%.") or k:match("^custom%.") or k:match("^plugins%.") then
+      package.loaded[k] = nil
+    end
+  end
+  for _, mod in ipairs({ "core.env", "core.options", "core.keymaps", "core.theme", "core.autosave" }) do
+    local ok, err = pcall(require, mod)
+    if not ok then
+      table.insert(errors, mod .. ": " .. tostring(err))
+    end
+  end
+  if #errors > 0 then
+    vim.notify("配置重载有错误:\n" .. table.concat(errors, "\n"), vim.log.levels.ERROR)
+    return false
+  end
+  if not quiet then
+    vim.notify("配置已重载 (options/keymaps/theme/autosave/custom)", vim.log.levels.INFO)
+  end
+  return true
+end
+
+map("n", "<Leader>rr", reload_config, { desc = "重载配置（不重启 nvim）" })
+
+-- 保存配置目录内的 .lua 文件后自动热重载（写坏的代码只会报错通知，不会炸会话）
+-- fnamemodify(":p") 先把 ~ 展开成绝对路径，resolve 再解掉 ~/.config/nvim 这层符号链接
+local cfg_root = vim.fn.resolve(vim.fn.fnamemodify(vim.fn.stdpath("config"), ":p")):gsub("/+$", "")
+vim.api.nvim_create_augroup("cfg_autoreload", { clear = true })
+vim.api.nvim_create_autocmd("BufWritePost", {
+  group = "cfg_autoreload",
+  callback = function(args)
+    local path = vim.fn.resolve(vim.api.nvim_buf_get_name(args.buf))
+    if not path:match("%.lua$") or path:sub(1, #cfg_root) ~= cfg_root then
+      return
+    end
+    vim.schedule(function()
+      reload_config(true) -- 静默成功，出错才通知
+    end)
+  end,
+})

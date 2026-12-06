@@ -21,9 +21,8 @@ return {
             -- 包含隐藏文件，但排除 .git 及 node_modules
             hidden = true,
             find_command = {
-              "find", ".", "-type", "f",
-              "-not", "-path", "*/.git/*",
-              "-not", "-path", "*/node_modules/*",
+              "rg", "--files", "--hidden", "--glob=!**/.git/**",
+              "--glob=!**/node_modules/**",
             },
           },
         },
@@ -72,12 +71,15 @@ return {
     config = function()
       require("fzf-lua").setup({
         -- 文件搜索后端：rg --files，排除 .git 与 node_modules
+        -- 注意(Windows): 不要用单引号包 glob。cmd.exe 不剥单引号,
+        -- rg 会把 "'!**/.git/**'" 当成「正向包含」glob → 一个文件都不匹配 → 列表显示 0。
+        -- 用 --glob=xxx 的等号形式,值里没有空格,任何 shell 都不需要引号。
         files = {
-          cmd = "rg --files --hidden --glob '!**/.git/**' --glob '!**/node_modules/**'",
+          cmd = "rg --files --hidden --glob=!**/.git/** --glob=!**/node_modules/**",
         },
         -- grep 使用系统 rg
         grep = {
-          rg_opts = "--hidden --smart-case -g '!**/.git/**' -g '!**/node_modules/**'",
+          rg_opts = "--hidden --smart-case --glob=!**/.git/** --glob=!**/node_modules/**",
         },
         winopts = {
           -- bat 未安装时回退到 fzf-lua 内置预览

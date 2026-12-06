@@ -17,6 +17,9 @@ vim.g.maplocalleader = ","
 -- bootstrap lazy.nvim
 require("core.bootstrap")
 
+-- 键位使用追踪（必须在 core.keymaps 与 plugins 之前装 shim）
+require("core.keymap-usage").setup()
+
 -- 加载Cursor风格核心配置
 -- 环境/平台适配(PATH、剪贴板)
 require("core.env")

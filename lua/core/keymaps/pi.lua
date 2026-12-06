@@ -1,4 +1,4 @@
--- pi.nvim 键位（AgenticTimes/pi-nvim）
+-- pi.nvim 键位（本地 ~/source/nvim-plugin/pi.nvim）
 local map = require("core.keymaps.util").map
 
 --- Leave visual so '< '> marks are set, then run fn
@@ -44,11 +44,6 @@ end, { desc = "pi: hide/show idle slots" })
 map("n", "<Leader>w", function()
   require("pi.slots").focus_ask()
 end, { desc = "pi: focus slot #N as master" })
-
--- Count: 7<leader>m  |  Or: <leader>m then digits; bare <leader>m restores tiles
-map("n", "<Leader>m", function()
-  require("pi.slots").maximize_ask()
-end, { desc = "pi: maximize slot #N / restore" })
 
 map({ "n", "i", "x" }, "<Leader>ax", function()
   vim.cmd("stopinsert")
@@ -119,7 +114,14 @@ map("n", "<Leader>ac", function()
   require("pi.runtime").toggle_mode()
 end, { desc = "pi: toggle chat/auto mode" })
 
+-- <Leader>an 新建会话并切换到新会话
+-- (ui.open 幂等：已打开则聚焦，不会像 <Leader>aI 的 toggle 那样把已开的 UI 关掉)
 map("n", "<Leader>an", function()
+  require("pi.runtime").new_session()
+  require("pi.ui").open()
+end, { desc = "pi: new session + switch" })
+
+map("n", "<Leader>aS", function()
   require("pi.runtime").set_session_name()
 end, { desc = "pi: name session" })
 

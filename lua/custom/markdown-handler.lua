@@ -1,4 +1,4 @@
- local Context = require('render-markdown.request.context')
+local Context = require('render-markdown.request.context')
 local Marks = require('render-markdown.lib.marks')
 local ts = require('render-markdown.core.ts')
 
@@ -37,7 +37,7 @@ function M.parse(ctx)
     ]])
     ---@type table<string, render.md.Render>
     local renders = {
-        code = require('render-markdown.render.markdown.code'),
+        code = require('custom.mermaid-code'),  -- mermaid 代码块渲染为 ASCII 图
         dash = require('render-markdown.render.markdown.dash'),
         document = require('render-markdown.render.markdown.document'),
         heading = require('render-markdown.render.markdown.heading'),

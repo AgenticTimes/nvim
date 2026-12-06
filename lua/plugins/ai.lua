@@ -62,7 +62,7 @@ return {
 
   -- pi.nvim — RPC chat UI + host tools + multi-file review
   {
-    "AgenticTimes/pi-nvim",
+    dir = vim.fn.expand("~/source/nvim-plugin/pi.nvim"),
     name = "pi.nvim",
     lazy = false,
     config = function()

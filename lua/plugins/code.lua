@@ -3,6 +3,7 @@ return {
   -- Codegraph CLI UI（符号查询 / callers / callees / impact）
   {
     "AgenticTimes/codegraph.nvim",
+    dir = vim.fn.expand("~/source/nvim-plugin/codegraph.nvim"),
     cmd = {
       "CodegraphQuery",
       "CodegraphCallers",
@@ -81,13 +82,14 @@ return {
     config = function()
       require("gitsigns").setup({
         signs = {
-          add = { text = "▎" },
-          change = { text = "▎" },
-          delete = { text = "▎" },
-          topdelete = { text = "▎" },
-          changedelete = { text = "▎" },
-          untracked = { text = "▎" },
+          add = { text = "▌" },
+          change = { text = "▌" },
+          delete = { text = "▁" },
+          topdelete = { text = "▁" },
+          changedelete = { text = "▁" },
+          untracked = { text = "▌" },
         },
+        numhl = true, -- 改动行的行号也染色，行级可见
         current_line_blame = true,
         current_line_blame_opts = {
           delay = 100,
@@ -161,22 +163,6 @@ return {
           width = 120,
           height = 30,
         },
-      })
-    end,
-  },
-
-  -- 代码注释便签（行级 annotation + 浮窗编辑）
-  {
-    "winter-again/annotate.nvim",
-    dependencies = { "kkharji/sqlite.lua" },
-    config = function()
-      require("annotate").setup({
-        db_uri = vim.fn.stdpath("data") .. "/annotations_db",
-        annot_sign = "󰍕",
-        annot_sign_hl = "Comment",
-        annot_sign_hl_current = "FloatBorder",
-        annot_win_width = 30,
-        annot_win_padding = 2,
       })
     end,
   },

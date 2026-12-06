@@ -52,7 +52,7 @@ end
 -- 3. 关键用户命令存在
 local cmds = {
   "OpencodeToggleWin", "OpencodeStopWin",
-  "ThemeToggle", "Lazy", "Pi", "PiToggle", "PiTermCopy",
+  "ThemeToggle", "Lazy", "Pi", "PiStop", "PiAccept", "PiSessions",
 }
 for _, c in ipairs(cmds) do
   local exists = vim.fn.exists(":" .. c) == 2
@@ -62,8 +62,9 @@ end
 -- 5. 关键键位存在(<Leader> = ",")
 local keys = {
   { mode = "n", lhs = ",co", label = "<Leader>co opencode" },
-  { mode = "n", lhs = ",ai", label = "<Leader>ai pi.neovim toggle" },
+  { mode = "n", lhs = ",ai", label = "<Leader>ai pi toggle" },
   { mode = "n", lhs = ",gc", label = "<Leader>gc git commit" },
+  { mode = "n", lhs = " rr", label = "<Leader>rr reload config" },
   { mode = "n", lhs = "gd", label = "gd definition" },
   { mode = "n", lhs = "K", label = "K hover" },
 }
@@ -75,6 +76,9 @@ for _, k in ipairs(keys) do
   end
   check("keymap " .. k.mode .. " " .. k.lhs .. " " .. k.label, found)
 end
+
+-- 自动重载 autocmd 已注册
+check("autocmd cfg_autoreload", vim.fn.exists("#cfg_autoreload#BufWritePost") == 1)
 
 -- 6. 颜色主题可用(desert 是默认)
 local theme_ok = vim.fn.exists("colors_name") == 0 or vim.g.colors_name ~= nil

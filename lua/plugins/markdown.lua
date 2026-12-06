@@ -1,5 +1,44 @@
--- Markdown 预览:render-markdown + 自定义渲染器
+-- Markdown 预览:render-markdown(buffer 内美化) + markdown-preview(浏览器,含 mermaid 渲染)
 return {
+  {
+    "iamcco/markdown-preview.nvim",
+    cmd = { "MarkdownPreview", "MarkdownPreviewToggle", "MarkdownPreviewStop" },
+    ft = "markdown",
+    build = function()
+      -- lazy 的 build 阶段未必已把插件目录加进 rtp，autoload 解析不到会 E117；
+      -- 显式补 rtp 后用 install_sync 同步下载预编译二进制
+      vim.opt.rtp:append(vim.fn.stdpath("data") .. "/lazy/markdown-preview.nvim")
+      vim.fn["mkdp#util#install_sync"]()
+    end,
+    init = function()
+      -- g: 变量必须在插件加载前设置
+      vim.g.mkdp_filetypes = { "markdown", "markdown.pandoc", "rmd", "quarto" }
+      vim.g.mkdp_auto_start = 0          -- 打开 .md 不自动开预览（用 <Leader>mp 手动开）
+      vim.g.mkdp_auto_close = 1          -- 离开 markdown buffer 时自动停预览
+      vim.g.mkdp_refresh_slow = 0        -- 0 = 实时刷新（含未保存内容）
+      vim.g.mkdp_command_for_global = 0  -- 仅 markdown buffer 可用命令
+      vim.g.mkdp_open_to_the_world = 0   -- 仅本机可访问
+      vim.g.mkdp_open_ip = ""
+      vim.g.mkdp_browser = ""            -- 空 = 系统默认浏览器
+      vim.g.mkdp_echo_preview_url = 1    -- 命令行回显预览地址
+      vim.g.mkdp_port = ""
+      vim.g.mkdp_page_title = "${name}"
+      vim.g.mkdp_preview_options = {
+        mkit = {},
+        katex = {},
+        uml = {},
+        maid = {},
+        disable_sync_scroll = 0,
+        sync_scroll_type = "middle",    -- 双向同步滚动
+        hide_yaml_meta = 1,
+        sequence_diagrams = {},
+        flowchart_diagrams = {},
+        content_editable = false,
+        disable_filename = 1,
+        toc = {},
+      }
+    end,
+  },
   {
     "MeanderingProgrammer/render-markdown.nvim",
     event = "VeryLazy",

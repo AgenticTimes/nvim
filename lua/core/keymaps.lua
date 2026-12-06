@@ -763,7 +763,7 @@ map("n", "<Leader>[s", "<cmd>lua vim.diagnostic.goto_prev({severity = vim.diagno
 map("n", "<Leader>]s", "<cmd>lua vim.diagnostic.goto_next({severity = vim.diagnostic.severity.WARN})<cr>", { desc = "Next spelling error" })
 
 -- ============================================================================
--- Batch 4: SPC t / o / q（对齐 Doom toggle / open / quit/session）
+-- Batch 4: SPC t / o（对齐 Doom toggle / open）
 -- ============================================================================
 
 -- ---------- toggle (SPC t) ----------
@@ -898,50 +898,6 @@ map("n", "<Leader>oA", function()
   local path = vim.fn.stdpath("data") .. "/doom-capture.md"
   vim.cmd("edit " .. vim.fn.fnameescape(path))
 end, { desc = "Org agenda" })
-
--- ---------- quit/session (SPC q) ----------
-map("n", "<Leader>qq", "<cmd>confirm qa<cr>", { desc = "Quit Emacs" })
-map("n", "<Leader>qQ", "<cmd>qa!<cr>", { desc = "Quit Emacs without saving" })
-map("n", "<Leader>qf", "<cmd>tabclose<cr>", { desc = "Delete frame" })
-map("n", "<Leader>qF", function()
-  local cur = vim.api.nvim_get_current_buf()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if buf ~= cur and vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buflisted then
-      pcall(vim.api.nvim_buf_delete, buf, { force = false })
-    end
-  end
-end, { desc = "Clear current frame" })
-map("n", "<Leader>qK", "<cmd>qa!<cr>", { desc = "Kill Emacs (and daemon)" })
-map("n", "<Leader>qR", function()
-  vim.cmd("qa")
-  -- GUI/restart not always available; user restarts nvim
-end, { desc = "Restart Emacs" })
-map("n", "<Leader>qs", function()
-  vim.cmd("mksession! " .. vim.fn.stdpath("state") .. "/doom-session.vim")
-  vim.notify("Session saved", vim.log.levels.INFO)
-end, { desc = "Quick save current session" })
-map("n", "<Leader>ql", function()
-  local s = vim.fn.stdpath("state") .. "/doom-session.vim"
-  if vim.fn.filereadable(s) == 1 then
-    vim.cmd("source " .. vim.fn.fnameescape(s))
-  else
-    vim.notify("No session file", vim.log.levels.WARN)
-  end
-end, { desc = "Restore last session" })
-map("n", "<Leader>qS", function()
-  vim.ui.input({ prompt = "Save session as: ", default = vim.fn.stdpath("state") .. "/session.vim" }, function(path)
-    if path and path ~= "" then
-      vim.cmd("mksession! " .. vim.fn.fnameescape(path))
-    end
-  end)
-end, { desc = "Save session to file" })
-map("n", "<Leader>qL", function()
-  vim.ui.input({ prompt = "Load session: ", default = vim.fn.stdpath("state") .. "/session.vim" }, function(path)
-    if path and path ~= "" and vim.fn.filereadable(path) == 1 then
-      vim.cmd("source " .. vim.fn.fnameescape(path))
-    end
-  end)
-end, { desc = "Restore session from file" })
 
 -- ============================================================================
 -- Batch 5: SPC i / n / TAB（insert / notes / workspace≈tabs）

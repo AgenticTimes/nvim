@@ -99,7 +99,7 @@ return {
         { "<leader>s", group = "search", mode = { "n", "v" } },
         { "<leader>g", group = "git", mode = { "n", "v" } },
         { "<leader>c", group = "code", mode = { "n", "v" } },
-        { "<leader>q", group = "quit/session", mode = { "n", "v" } },
+        { "<leader>q", group = "annotate (AI 问答)", mode = { "n", "v" } },
         { "<leader>t", group = "toggle", mode = { "n", "v" } },
         { "<leader>o", group = "open", mode = { "n", "v" } },
         { "<leader>a", group = "actions", mode = { "n", "v" } },

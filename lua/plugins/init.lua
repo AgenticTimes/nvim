@@ -8,6 +8,7 @@
 --   plugins/ai.lua           AI 集成(opencode/pi)
 --   plugins/annotate.lua      代码内 AI 问答注释(本地 dir=)
 --   plugins/rsi.lua           工作流记忆(本地 dir=, record/stop/hirl/relearn)
+--   plugins/moonbit.lua       MoonBit 语言支持(LSP + treesitter parser)
 --   plugins/markdown.lua     Markdown 预览(render-markdown)
 --   plugins/code.lua         代码工作流(gitsigns/toggleterm/Comment)
 --   plugins/colorscheme.lua  配色方案(tokyonight/gruvbox)
@@ -36,6 +37,7 @@ lazy.setup({
   { import = "plugins.markdown" },
   { import = "plugins.code" },
   { import = "plugins.rsi" },
+  { import = "plugins.moonbit" },
   { import = "plugins.colorscheme" },
 }, {
   -- lazy.nvim 选项配置

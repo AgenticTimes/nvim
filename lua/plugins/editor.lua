@@ -177,6 +177,27 @@ return {
       "nvim-treesitter/nvim-treesitter-context",
     },
     config = function()
+       -- MoonBit: 旧版 nvim-treesitter 无新版 install API，这里手动注册 parser，
+       -- 安装用 :TSInstall moonbit（已装好则无需再跑）。
+       local ok_parsers, parsers = pcall(require, "nvim-treesitter.parsers")
+       if ok_parsers then
+         local info = {
+           install_info = {
+             url = "https://github.com/moonbitlang/tree-sitter-moonbit",
+             files = { "src/parser.c", "src/scanner.c" },
+             branch = "main",
+             queries = "queries",
+           },
+           filetype = "moonbit",
+           maintainers = { "moonbit-community" },
+         }
+         -- 旧版把 parser 列表放在 parsers.list；新版直接挂在 parsers 上
+         if parsers.list then
+           parsers.list.moonbit = info
+         else
+           parsers.moonbit = info
+         end
+       end
        require("nvim-treesitter.configs").setup({
          ensure_installed = {}, -- 禁用自动下载 parser（网络拉取不到 GitHub release）
          highlight = { enable = true },

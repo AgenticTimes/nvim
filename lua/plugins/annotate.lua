@@ -46,6 +46,7 @@ return {
       map("n", prefix .. "d", A.trace, { desc = "annotate: 函数 trace mock 数据" })
       map("n", prefix .. "p", A.peek, { desc = "annotate: 查看问答" })
       map("n", prefix .. "y", A.copy, { desc = "annotate: 复制问答内容到剪贴板" })
+      map("n", prefix .. "w", A.deepseek, { desc = "annotate: 复制代码+问答并打开 DeepSeek" })
       map("n", prefix .. "e", edit_in_pi, { desc = "annotate: 打开 pi 并把当前注释填入输入框" })
       map("n", prefix .. "x", A.delete, { desc = "annotate: 删除注释" })
       map("n", prefix .. "r", function() A.reanchor(nil) end, { desc = "annotate: 重新锚定" })

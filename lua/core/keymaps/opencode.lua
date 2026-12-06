@@ -1,6 +1,6 @@
 -- opencode 终端子系统:浮窗 toggle、聚焦、t 模式转义、选区提取、@file 选择
 -- 与普通快捷键分离：这是一个独立的功能子系统（AI 终端生命周期管理）。
--- 键位：<Leader>co / <Leader>aa / <Leader>cO / <Leader><Esc> / t:<F11> <F12> / <C-w>p
+-- 键位：<Leader>co / <Leader>cO / <Leader><Esc> / t:<F11> <F12> / <C-w>p
 -- 注意：opencode.nvim v0.14.0 已移除内置终端管理器和 toggle()/stop() API，
 -- 浮窗生命周期由 core.keymaps.opencode_term（纯 nvim API）负责，与插件解耦。
 local map = require("core.keymaps.util").map
@@ -51,7 +51,6 @@ vim.keymap.set(
   "<C-\\><C-O><Cmd>lua require('core.keymaps.opencode_term').toggle()<CR>",
   { desc = "Toggle opencode（在 opencode TUI 内）", silent = true, remap = false }
 )
-map("n", "<Leader>aa", opencode_toggle_lazy, { desc = "Toggle opencode (same as <Leader>co)" })
 map("t", "<F12>", "<C-\\><C-O><Cmd>lua require('core.keymaps.opencode_term').toggle()<CR>", { desc = "Toggle opencode（无 Leader）", silent = true, remap = false })
 map("n", "<Leader>cO", function() term.stop() end, { desc = "Hide opencode (close only)" })
 vim.keymap.set("t", "<Leader>cO", "<C-\\><C-O><Cmd>lua require('core.keymaps.opencode_term').stop()<CR>", { silent = true, remap = false })

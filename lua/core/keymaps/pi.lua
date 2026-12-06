@@ -106,6 +106,14 @@ map("n", "<Leader>aR", function()
   require("pi.review").reject_all()
 end, { desc = "pi: reject all pending" })
 
+map("n", "<Leader>aa", function()
+  require("pi.review").accept()
+end, { desc = "pi: accept current pending (save)" })
+
+map("n", "<Leader>ar", function()
+  require("pi.review").reject()
+end, { desc = "pi: reject current pending" })
+
 map("n", "<Leader>ae", function()
   require("pi.ui").focus_toggle()
 end, { desc = "pi: focus toggle editor ↔ UI" })

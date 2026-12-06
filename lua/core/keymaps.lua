@@ -1512,8 +1512,10 @@ end, { desc = "Markdown: 兜底渲染到浏览器" })
 -- 配置热重载（SPC rr 手动；保存本配置目录内 .lua 文件时自动触发）
 -- ---------------------------------------------------------------------------
 -- 清空 core/custom/plugins 模块缓存后按 init.lua 的顺序重新 require。
--- 不重跑 core.bootstrap / lazy.setup —— 插件 spec 变动仍需 :Lazy 或重启；
--- pi.nvim 插件代码（~/source/nvim-plugin/pi.nvim）改动需重启 nvim。
+-- 这一步只覆盖 core 层（options/keymaps/theme/autosave/custom），不会重跑 lazy
+-- 插件的 config —— 插件 config 只在启动时由 lazy 执行一次。所以插件级改动
+-- （如在 plugins/annotate.lua 里新加的键位、which-key 分组）必须另外 reload 插件。
+-- 注: pi.nvim 插件源码（~/source/nvim-plugin/pi.nvim）改动仍需重启 nvim。
 local reload_config = function(quiet)
   local errors = {}
   for k in pairs(package.loaded) do
@@ -1537,7 +1539,41 @@ local reload_config = function(quiet)
   return true
 end
 
-map("n", "<Leader>rr", reload_config, { desc = "重载配置（不重启 nvim）" })
+-- 通过 lazy 重跑插件 config 并清掉插件模块缓存（无需重启）。
+-- 只重载适合热更的插件；改到其它插件用 :Lazy reload <name>。
+local HOT_RELOAD_PLUGINS = { "annotate", "which-key.nvim" }
+local reload_plugin_configs = function(quiet)
+  local ok_cfg, Config = pcall(require, "lazy.core.config")
+  local ok_loader, loader = pcall(require, "lazy.core.loader")
+  if not (ok_cfg and ok_loader) then
+    return
+  end
+  local done, failed = {}, {}
+  for _, name in ipairs(HOT_RELOAD_PLUGINS) do
+    local plugin = Config.plugins[name]
+    if plugin and plugin._ and plugin._.loaded then
+      if pcall(loader.reload, plugin) then
+        done[#done + 1] = name
+      else
+        failed[#failed + 1] = name
+      end
+    end
+  end
+  if not quiet then
+    if #done > 0 then
+      vim.notify("已重载插件 config: " .. table.concat(done, ", "), vim.log.levels.INFO)
+    end
+    if #failed > 0 then
+      vim.notify("插件 reload 失败: " .. table.concat(failed, ", "), vim.log.levels.ERROR)
+    end
+  end
+end
+
+map("n", "<Leader>rr", function()
+  if reload_config() then
+    reload_plugin_configs(false)
+  end
+end, { desc = "重载配置 + 插件 config（不重启 nvim）" })
 
 -- 保存配置目录内的 .lua 文件后自动热重载（写坏的代码只会报错通知，不会炸会话）
 -- fnamemodify(":p") 先把 ~ 展开成绝对路径，resolve 再解掉 ~/.config/nvim 这层符号链接
@@ -1550,8 +1586,14 @@ vim.api.nvim_create_autocmd("BufWritePost", {
     if not path:match("%.lua$") or path:sub(1, #cfg_root) ~= cfg_root then
       return
     end
+    -- 保存 plugins/*.lua（插件 spec/config）时顺带重跑插件 config；
+    -- 其余 core 文件只重载 core 层，避免每次保存都重跑一堆插件。
+    local is_plugin_spec = path:find(cfg_root .. "/lua/plugins/", 1, true) == 1
     vim.schedule(function()
       reload_config(true) -- 静默成功，出错才通知
+      if is_plugin_spec then
+        reload_plugin_configs(true)
+      end
     end)
   end,
 })

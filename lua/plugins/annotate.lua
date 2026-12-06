@@ -21,6 +21,27 @@ return {
       map("v", "<Leader>za", function() A.ask(nil) end, { desc = "annotate: AI 提问/追问" })
       map("n", "<Leader>zd", A.trace, { desc = "annotate: 函数 trace mock 数据" })
       map("n", "<Leader>zp", A.peek, { desc = "annotate: 查看问答" })
+      map("n", "<Leader>zy", A.copy, { desc = "annotate: 复制问答内容到剪贴板" })
+      map("n", "<Leader>ze", function()
+        local text = A.text()
+        if not text then
+          vim.notify("annotate: 此行没有注释", vim.log.levels.WARN)
+          return
+        end
+        local ui = require("pi.ui")
+        if not ui.is_open() then
+          ui.open()
+        end
+        ui.open_input({ no_yank = true })
+        local b = ui.input_buf()
+        if b and vim.api.nvim_buf_is_valid(b) then
+          vim.api.nvim_buf_set_lines(b, 0, -1, false, vim.split(text, "\n", { plain = true }))
+          local n = vim.api.nvim_buf_line_count(b)
+          local last = vim.api.nvim_buf_get_lines(b, n - 1, n, false)[1] or ""
+          vim.api.nvim_win_set_cursor(0, { n, #last })
+          vim.cmd("startinsert!")
+        end
+      end, { desc = "annotate: 打开 pi 并把当前注释填入输入框" })
       map("n", "<Leader>zx", A.delete, { desc = "annotate: 删除注释" })
       map("n", "<Leader>zr", function() A.reanchor(nil) end, { desc = "annotate: 重新锚定" })
       map("v", "<Leader>zr", function() A.reanchor(nil) end, { desc = "annotate: 重新锚定" })

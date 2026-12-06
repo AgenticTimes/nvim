@@ -1,11 +1,14 @@
 -- LSP 客户端:jdtls(Java/Kotlin)
--- ⚠️ 本机配置:configuration.runtimes 的 JDK 路径是作者机器的 SDKMAN 路径,
--- 换机器时修改下面 jdtls_jdk_* 变量即可。
+-- configuration.runtimes 的 JDK 路径从 SDKMAN 解析，可用 SDKMAN_CANDIDATES_DIR 覆盖。
 local capabilities = require("lsp.utils").capabilities
 
--- 本机 JDK 路径(SDKMAN)
-local JDK17 = "/Users/meetai/.sdkman/candidates/java/17.0.14-tem"
-local JDK21 = "/Users/meetai/.sdkman/candidates/java/21.0.6-graal"
+-- 从 SDKMAN candidates 目录按版本前缀解析 JDK 根目录
+local function sdkman_jdk(prefix)
+  local base = (vim.env.SDKMAN_CANDIDATES_DIR or vim.fn.expand("~/.sdkman/candidates")) .. "/java"
+  return vim.fn.glob(base .. "/" .. prefix .. "*", false, true)[1] or ""
+end
+local JDK17 = sdkman_jdk("17.")
+local JDK21 = sdkman_jdk("21.")
 
 -- 格式化样式文件(仓库内)
 local eclipse_style_xml = vim.fn.expand("~/.config/nvim/lua/lsp/eclipse-java-google-style.xml")

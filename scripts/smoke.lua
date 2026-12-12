@@ -63,7 +63,7 @@ end
 local keys = {
   { mode = "n", lhs = ",co", label = "<Leader>co opencode" },
   { mode = "n", lhs = ",ai", label = "<Leader>ai pi toggle" },
-  { mode = "n", lhs = ",gc", label = "<Leader>gc git commit" },
+  { mode = "n", lhs = ",cn", label = "<Leader>cn git commit" },
   { mode = "n", lhs = " rr", label = "<Leader>rr reload config" },
   { mode = "n", lhs = "gd", label = "gd definition" },
   { mode = "n", lhs = "K", label = "K hover" },

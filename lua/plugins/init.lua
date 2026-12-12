@@ -37,6 +37,7 @@ lazy.setup({
   { import = "plugins.markdown" },
   { import = "plugins.code" },
   { import = "plugins.rsi" },
+  { import = "plugins.logic-graph" },
   { import = "plugins.moonbit" },
   { import = "plugins.colorscheme" },
 }, {

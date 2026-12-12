@@ -17,6 +17,16 @@ local function apply_markdown_code_hl()
   vim.api.nvim_set_hl(0, "@markup.raw.block", { fg = "#c0c0c0" })
 end
 
+-- desert 的 Diff* 是高饱和亮底+纯白字（DiffAdd=#5f875f 绿底白字），
+-- <C-r> full diff / :diffthis 里整行糊成一片、语法高亮被白字盖掉。
+-- 降为低饱和暗底 + 不设 fg（保留代码原色，diff 只是"薄雾"标注层）。
+local function apply_diff_hl()
+  vim.api.nvim_set_hl(0, "DiffAdd", { bg = "#20342a" })
+  vim.api.nvim_set_hl(0, "DiffChange", { bg = "#202c3e" })
+  vim.api.nvim_set_hl(0, "DiffDelete", { bg = "#3a2026" })
+  vim.api.nvim_set_hl(0, "DiffText", { bg = "#2e4a38" }) -- 行内变化字块比行背景亮一档
+end
+
 local function apply_transparent()
   vim.api.nvim_set_hl(0, "Normal", { bg = "NONE" })
   vim.api.nvim_set_hl(0, "NormalFloat", { bg = "NONE" })
@@ -29,6 +39,7 @@ local function load_theme()
   vim.cmd('colorscheme desert')
   apply_transparent()
   apply_markdown_code_hl()
+  apply_diff_hl()
   return true
 end
 
@@ -41,6 +52,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   callback = function()
     apply_transparent()
     apply_markdown_code_hl()
+    apply_diff_hl()
   end,
 })
 

@@ -26,7 +26,11 @@ return {
             "diff",
             "diagnostics",
           },
-          lualine_c = { "filename" },
+          -- 路径显示: 0=仅文件名 1=相对 cwd(项目根) 2=绝对路径 3=绝对路径(home 记为 ~) 4=父目录/文件名
+          -- shorting_target: 路径超过该宽度时中段以 … 截断, 保证状态栏不被撑爆
+          lualine_c = {
+            { "filename", path = 1, shorting_target = 40 },
+          },
           lualine_x = {
             {
               function()
@@ -67,7 +71,7 @@ return {
         inactive_sections = {
           lualine_a = {},
           lualine_b = {},
-          lualine_c = { "filename" },
+          lualine_c = { { "filename", path = 1, shorting_target = 40 } },
           lualine_x = { "location" },
           lualine_y = {},
           lualine_z = {},

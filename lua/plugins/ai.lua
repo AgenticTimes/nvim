@@ -60,6 +60,17 @@ return {
     end,
   },
 
+  -- disk-changed.nvim — 外部写盘（agent bash 等）后 buffer 右上角 ⟳ CHANGED
+  -- 标注 + :DiskDiff 查看。监听 pi.nvim 广播的 User PiBashWrite；独立通用插件。
+  {
+    dir = vim.fn.expand("~/source/nvim-plugin/disk-changed.nvim"),
+    name = "disk-changed.nvim",
+    lazy = false, -- FileChangedShell 兜底需常驻
+    config = function()
+      vim.keymap.set("n", "<Leader>ad", ":DiskDiff<CR>", { desc = "Diff buffer vs disk" })
+    end,
+  },
+
   -- pi.nvim — RPC chat UI + host tools + multi-file review
   {
     dir = vim.fn.expand("~/source/nvim-plugin/pi.nvim"),
@@ -85,6 +96,7 @@ return {
         },
         busy_submit = "steer",
         write_on_accept = true,
+        approve = "auto", -- 自动放行审批；每次放行在 chat 里留 "· approve …" 记录，diff 用 <leader>ad 查看
         -- Keep --no-extensions; whitelist only RPC-useful packages via -e.
         -- Prefer installed path (npm: re-installs every spawn).
         -- nvim_subagent_bridge is loaded automatically when subagent_windows=true.

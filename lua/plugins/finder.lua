@@ -79,7 +79,18 @@ return {
         },
         -- grep 使用系统 rg
         grep = {
-          rg_opts = "--hidden --smart-case --glob=!**/.git/** --glob=!**/node_modules/**",
+          -- 保留 fzf-lua 默认参数: --column/--line-number 是 entry 行号解析的关键,
+          -- 丢了它们 rg 输出没有 file:line:col: 前缀 → 跳转永远落在文件头部。
+          -- 在默认参数基础上追加 --hidden 与 .git/node_modules 排除。
+          rg_opts = "--column --line-number --no-heading --color=always --ignore-case "
+            .. "--max-columns=4096 "
+            .. "--hidden --glob=!**/.git/** --glob=!**/node_modules/** "
+            .. "-e",
+          -- live_grep(<Leader>sp) 打开时不要跑空 query 的 rg:
+          -- 默认 exec_empty_query=true 会在输入前把全项目每一行都灌进候选列表,
+          -- 换词后旧流还要滚一会儿才被新结果替换 → 大量无关行混入。
+          -- (provider normalize 走 "grep" 段, 顶层 live_grep 段读不到)
+          exec_empty_query = false,
         },
         winopts = {
           -- bat 未安装时回退到 fzf-lua 内置预览

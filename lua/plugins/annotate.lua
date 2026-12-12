@@ -1,18 +1,25 @@
 -- annotate — 代码内 AI 问答注释（受 punchlist.nvim 启发）
--- 在代码行/选区上提问（,za），pi 的回答渲染为 virtual text 注释，
+-- 在代码行/选区上提问，pi 的回答渲染为 virtual text 注释，
 -- 持久化在项目 .annotate/qa.json，重开文件依然可见；支持多轮追问
--- 优化（,za 再问 / ,zo ,zO 切换轮次 / ,zp 查看全部）。
+-- 优化与函数 trace mock 数据（,zd）。
 --
--- 键位：统一用 <Leader>q（小写 q = question/问答）；不再注册 z 家族。
--- 本家键位习惯是空格 leader；util.map 会自动镜像到逗号版。
+-- 键位：q 家族（question）与 z 家族（本机肌肉记忆）都注册；
+-- util.map 自动镜像空格版与逗号版。内置 ,z 注册关闭避免重复。
+--
+-- 插件目录双机自适应：桌面 bundle 机用 ~/桌面/nvim/annotate，
+-- 插件集中机用 ~/source/nvim-plugin/annotate。
+local annotate_dir = vim.fn.isdirectory(vim.fn.expand("~/桌面/nvim/annotate")) == 1
+    and "~/桌面/nvim/annotate"
+    or "~/source/nvim-plugin/annotate"
+
 return {
-  dir = vim.fn.expand("~/source/nvim-plugin/annotate"),
+  dir = vim.fn.expand(annotate_dir),
   name = "annotate",
   lazy = false,
   config = function()
     require("annotate").setup({
       data_dir = ".annotate",
-      keymaps = false, -- 不注册插件内置的 ,z 家族
+      keymaps = false, -- 键位统一在这里注册
       wrap_width_max = 88,
       -- model = "glm-5.3", -- 留空用 pi 全局默认模型
     })
@@ -61,5 +68,6 @@ return {
     end
 
     bind("<Leader>q") -- 小写 q = question
+    bind("<Leader>z") -- z 家族 = 本机肌肉记忆（等价键位）
   end,
 }

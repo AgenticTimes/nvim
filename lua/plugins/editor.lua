@@ -164,6 +164,17 @@ return {
         filters = {
           dotfiles = true,
         },
+        -- 右侧窗口打开文件时（含 agent host 工具打开的），树里展开父目录
+        -- 并光标定位到该文件
+        update_focused_file = {
+          enable = true,
+          exclude = function(args)
+            -- pi 聊天 / 无名 / 特殊 buftype 的 buffer 不触发树跳转
+            local name = vim.api.nvim_buf_get_name(args.buf)
+            return name == "" or name:match("^pi://") ~= nil
+                or (vim.bo[args.buf].buftype or "") ~= ""
+          end,
+        },
       })
       vim.keymap.set("n", "<Leader>e", ":NvimTreeToggle<CR>", { desc = "File tree" })
     end,

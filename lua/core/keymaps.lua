@@ -312,6 +312,12 @@ end, { desc = "Kill other buffers" })
 map("n", "<Leader>bl", "<cmd>buffer #<cr>", { desc = "Switch to last buffer" })
 map("n", "<Leader>bN", "<cmd>enew<cr>", { desc = "New empty buffer" })
 map("n", "<Leader>br", "<cmd>edit!<cr>", { desc = "Revert buffer" })
+-- 所有 buffer 同步磁盘: checktime 全 buffer——干净的自动重载(autoread),
+-- 有未保存改动的不动、由 disk-changed 标注 ⟳ CHANGED 让你决定(r 采纳/k 覆盖)
+map("n", "<Leader>ba", function()
+  vim.cmd("checktime")
+  require("disk_changed").adopt_all()
+end, { desc = "Reload all buffers from disk" })
 map("n", "<Leader>bR", function()
   vim.ui.input({ prompt = "Rename buffer: ", default = vim.api.nvim_buf_get_name(0) }, function(name)
     if name and name ~= "" then
@@ -519,8 +525,39 @@ end, { desc = "Search .emacs.d" })
 map("n", "<Leader>sf", fzf_lua("files"), { desc = "Locate file" })
 map("n", "<Leader>si", fzf_lua("lsp_document_symbols"), { desc = "Jump to symbol" })
 map("n", "<Leader>sI", fzf_lua("lsp_workspace_symbols"), { desc = "Jump to symbol in open buffers" })
-map("n", "<Leader>sp", fzf_lua("grep"), { desc = "Search project" })
-map("n", "<Leader>sP", fzf_lua("grep"), { desc = "Search other project" })
+-- 函数导航（treesitter）: [F 跳当前函数名 / [f ]f 上/下一个函数定义
+map("n", "[F", function()
+  require("core.func-nav").jump_current()
+end, { desc = "Jump to current function name" })
+map("n", "[f", function()
+  require("core.func-nav").jump_prev()
+end, { desc = "Jump to previous function" })
+map("n", "]f", function()
+  require("core.func-nav").jump_next()
+end, { desc = "Jump to next function" })
+-- live_grep:popup 内实时过滤(查询即 rg 模式),与 <Leader>ff 体验一致;
+-- Doom 的 search-project 本来就是 swiper 式实时搜索。旧的固定模式 grep
+-- 仍可用 :FzfLua grep(适合已知精确词,大仓库更快)。
+map("n", "<Leader>sp", fzf_lua("live_grep"), { desc = "Search project" })
+-- <Leader>s8: 用光标所在词直接开 live_grep(查询预填、仍可实时改写过滤)
+map("n", "<Leader>s8", function()
+  require("fzf-lua").live_grep({
+    query = vim.fn.expand("<cword>"),
+  })
+end, { desc = "Search cword in project" })
+map("n", "<Leader>sP", function()
+  vim.ui.input({ prompt = "Search dir: ", completion = "dir", default = vim.fn.getcwd() }, function(dir)
+    if not dir or dir == "" then
+      return
+    end
+    local ok, fzf = pcall(require, "fzf-lua")
+    if ok and fzf.live_grep then
+      fzf.live_grep({ cwd = vim.fn.expand(dir) })
+    else
+      vim.notify("fzf-lua not available", vim.log.levels.WARN)
+    end
+  end)
+end, { desc = "Search other project" })
 map("n", "<Leader>sm", fzf_lua("marks"), { desc = "Jump to bookmark" })
 map("n", "<Leader>sr", fzf_lua("marks"), { desc = "Jump to mark" })
 map("n", "<Leader>sj", function()
@@ -711,7 +748,28 @@ end, { desc = "Git unstage this file" })
 map("n", "<Leader>gR", function()
   pcall(vim.cmd, "Gitsigns reset_buffer")
 end, { desc = "Revert file" })
-map("n", "<Leader>gc", function()
+-- gitsigns 比较基准档位切换：g- 往老、g+ 往新、g0 回默认（工作区 vs index）
+local function git_base_shift(delta, force_reset)
+  local depth = force_reset and 0 or math.max(0, (vim.b.gitsigns_base_depth or 0) + delta)
+  vim.b.gitsigns_base_depth = depth
+  if depth == 0 then
+    pcall(vim.cmd, "Gitsigns reset_base")
+    vim.notify("gitsigns: 基准恢复默认（工作区未提交改动）", vim.log.levels.INFO)
+  else
+    pcall(vim.cmd, "Gitsigns change_base HEAD~" .. depth)
+    vim.notify("gitsigns: 基准 = HEAD~" .. depth .. "（最近 " .. depth .. " 个 commit 的改动）", vim.log.levels.INFO)
+  end
+end
+map("n", "<Leader>g-", function()
+  git_base_shift(1)
+end, { desc = "Git base older (HEAD~N)" })
+map("n", "<Leader>g+", function()
+  git_base_shift(-1)
+end, { desc = "Git base newer" })
+map("n", "<Leader>g0", function()
+  git_base_shift(0, true)
+end, { desc = "Git base reset (working tree)" })
+map("n", "<Leader>cn", function()
   vim.ui.input({ prompt = "Commit message: " }, function(msg)
     if not msg or msg == "" then
       return
@@ -1283,7 +1341,7 @@ map("n", "<Leader>gh", function()
     vim.fn.jobstart({ "open", url }, { detach = true })
   end
 end, { desc = "Browse homepage" })
-map("n", "<Leader>gC", function()
+map("n", "<Leader>cN", function()
   vim.ui.input({ prompt = "git clone URL: " }, function(url)
     if url and url ~= "" then
       vim.fn.jobstart({ "git", "clone", url }, { detach = true })

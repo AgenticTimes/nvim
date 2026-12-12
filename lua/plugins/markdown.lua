@@ -48,6 +48,19 @@ return {
         anti_conceal = {
           enabled = true,
         },
+        -- pi.nvim 聊天缓冲区也用 markdown 渲染（agent_end 后自动开启，见其 markdown_preview）
+        file_types = { "markdown", "pi-chat" },
+        overrides = {
+          filetype = {
+            -- 聊天区默认关闭：流式期间和框线不打架；pi.nvim 在每次响应完成后
+            -- 按缓冲区自动打开（render.lua 的 chat_preview）。
+            ["pi-chat"] = {
+              enabled = false,
+              anti_conceal = { enabled = false },
+              sign = { enabled = false },
+            },
+          },
+        },
         win_options = {
           concealcursor = { rendered = "" },
         },

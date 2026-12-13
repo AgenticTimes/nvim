@@ -786,6 +786,220 @@ map("n", "<Leader>gL", function()
     fzf.git_commits()
   end
 end, { desc = "Git buffer log" })
+-- 当前 gV 调用用的仓库根(支持从非仓库 cwd 打开;按当前 buffer 定位仓库)。
+local gv_root
+-- 单缓冲区 unified diff(git show; -/+ 行,filetype=diff 自动高亮,类似 opencode)。
+-- q 关闭。
+local function git_unified_diff(sha, file)
+  if not sha or sha == "" then
+    return
+  end
+  local cmd = { "git" }
+  if gv_root and gv_root ~= "" then
+    vim.list_extend(cmd, { "-C", gv_root })
+  end
+  vim.list_extend(cmd, { "--no-pager", "show", "--format=medium", "--find-renames", "-m", sha })
+  if file and file ~= "" then
+    vim.list_extend(cmd, { "--", file })
+  end
+  local out = vim.fn.systemlist(cmd)
+  if vim.v.shell_error ~= 0 or #out == 0 then
+    vim.notify("git show failed: " .. tostring(sha), vim.log.levels.WARN)
+    return
+  end
+  vim.cmd("botright new")
+  local buf = vim.api.nvim_get_current_buf()
+  vim.bo[buf].buftype = "nofile"
+  vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].swapfile = false
+  vim.bo[buf].modifiable = true
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, out)
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].filetype = "diff"
+  pcall(vim.api.nvim_buf_set_name, buf, "git://show/" .. sha .. (file and ("/" .. file) or ""))
+  vim.keymap.set("n", "q", function()
+    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+  end, { buffer = buf, desc = "close git diff" })
+end
+
+local function git_commit_changed_files(sha)
+  local cmd = { "git" }
+  if gv_root and gv_root ~= "" then
+    vim.list_extend(cmd, { "-C", gv_root })
+  end
+  vim.list_extend(cmd, { "show", "--pretty=format:", "--name-only", "--find-renames", "-m", sha, "--" })
+  local out = vim.fn.systemlist(cmd)
+  local files, seen = {}, {}
+  for _, f in ipairs(out) do
+    f = f:gsub("%s+$", "")
+    if f ~= "" and not seen[f] then
+      seen[f] = true
+      files[#files + 1] = f
+    end
+  end
+  return files
+end
+
+-- 某 commit 的改动文件列表:<CR> 单文件 unified diff,<C-a> 整个 commit unified diff
+local function git_commit_file_picker(sha)
+  local pickers = require("telescope.pickers")
+  local finders = require("telescope.finders")
+  local conf = require("telescope.config").values
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+  local files = git_commit_changed_files(sha)
+  if #files == 0 then
+    vim.notify("no file changes (或 merge commit)", vim.log.levels.WARN)
+    return
+  end
+  pickers.new({}, {
+    prompt_title = ("commit %s · <CR> file diff · <C-a> whole diff"):format(sha),
+    finder = finders.new_table({
+      results = files,
+      entry_maker = function(f)
+        return { value = f, display = f, ordinal = f }
+      end,
+    }),
+    sorter = conf.generic_sorter({}),
+    attach_mappings = function(prompt_bufnr, map)
+      actions.select_default:replace(function()
+        local sel = action_state.get_selected_entry()
+        actions.close(prompt_bufnr)
+        if sel then
+          git_unified_diff(sha, sel.value)
+        end
+      end)
+      map({ "i", "n" }, "<C-a>", function()
+        actions.close(prompt_bufnr)
+        git_unified_diff(sha)
+      end)
+      return true
+    end,
+  }):find()
+end
+
+-- 先出 commit 列表(telescope,带时间,倒序)。
+-- <CR> = 整个 commit 的 unified diff(单 buffer,-/+);<C-f> = 先列改动文件再选文件看 diff。
+-- 覆盖 telescope 默认的“回车 = git checkout”;按当前 buffer 定位仓库根(不再依赖 cwd)。
+map("n", "<Leader>gV", function()
+  local ok, pickers = pcall(require, "telescope.pickers")
+  if not ok then
+    vim.notify("telescope not available", vim.log.levels.WARN)
+    return
+  end
+  local function repo_root()
+    local dirs = {}
+    local f = vim.api.nvim_buf_get_name(0)
+    if f ~= "" then
+      dirs[#dirs + 1] = vim.fn.fnamemodify(f, ":p:h")
+    end
+    dirs[#dirs + 1] = vim.fn.getcwd()
+    for _, d in ipairs(dirs) do
+      local out = vim.fn.systemlist({ "git", "-C", d, "rev-parse", "--show-toplevel" })
+      if vim.v.shell_error == 0 and out[1] and out[1] ~= "" then
+        return out[1]
+      end
+    end
+    return nil
+  end
+  local root = repo_root()
+  if not root then
+    vim.notify("当前文件/目录不在 git 仓库里", vim.log.levels.WARN)
+    return
+  end
+  gv_root = root
+
+  local finders = require("telescope.finders")
+  local conf = require("telescope.config").values
+  local previewers = require("telescope.previewers")
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+
+  -- 同步取 git log:避免 telescope 异步 oneshot job 偶发的
+  -- "Oneshot channel can only send once"(会导致结果列表为空)。
+  local raw = vim.fn.systemlist({
+    "git",
+    "-C",
+    root,
+    "log",
+    "--date=format:%Y-%m-%d %H:%M",
+    "--pretty=format:%h%x09%cd%x09%s",
+    "--",
+    ".",
+  })
+  if vim.v.shell_error ~= 0 then
+    vim.notify("git log 失败 (root=" .. root .. ")", vim.log.levels.WARN)
+    return
+  end
+  local entries = {}
+  for _, line in ipairs(raw) do
+    line = line:gsub("\r$", "")
+    if line ~= "" then
+      local sha, date, msg = line:match("^(%S+)\t(%S+ %S+)\t(.*)$")
+      if not sha then
+        sha, msg = line:match("^(%S+)%s+(.*)$")
+        date = ""
+      end
+      if sha then
+        entries[#entries + 1] = {
+          value = sha,
+          date = date or "",
+          msg = msg or "",
+          display = string.format("%s  %s  %s", date or "", sha, msg or ""),
+          ordinal = (date or "") .. " " .. sha .. " " .. (msg or ""),
+        }
+      end
+    end
+  end
+  if #entries == 0 then
+    vim.notify("仓库里没有提交记录 (root=" .. root .. ")", vim.log.levels.WARN)
+    return
+  end
+
+  pickers.new({ sorting_strategy = "ascending", default_selection_index = 1 }, {
+    prompt_title = "Git Commits (newest first) · <CR> diff · <C-f> files",
+    finder = finders.new_table({
+      results = entries,
+      entry_maker = function(e)
+        return e
+      end,
+    }),
+    sorter = conf.generic_sorter({}),
+    previewer = previewers.git_commit_diff_to_parent.new({ cwd = root }),
+    attach_mappings = function(prompt_bufnr, map)
+      local function selected_sha()
+        local sel = action_state.get_selected_entry()
+        local sha = sel and sel.value
+        if type(sha) ~= "string" or sha == "" then
+          -- 兜底:没有选中项时取第一条(也便于无 UI 场景/测试)
+          local picker = action_state.get_current_picker(prompt_bufnr)
+          local res = picker and picker.finder and picker.finder.results
+          sha = res and res[1] and res[1].value
+        end
+        return type(sha) == "string" and sha ~= "" and sha or nil
+      end
+      actions.select_default:replace(function()
+        local sha = selected_sha()
+        actions.close(prompt_bufnr)
+        if sha then
+          vim.defer_fn(function()
+            git_unified_diff(sha)
+          end, 20)
+        end
+      end)
+      map({ "i", "n" }, "<C-f>", function()
+        local sha = selected_sha()
+        actions.close(prompt_bufnr)
+        if sha then
+          vim.defer_fn(function()
+            git_commit_file_picker(sha)
+          end, 40)
+        end
+      end)
+      return true
+    end,
+  }):find()
+end, { desc = "Git commit list (time) → unified diff (single buffer)" })
 map("n", "<Leader>gF", function()
   vim.fn.jobstart({ "git", "fetch", "--all" }, {
     detach = false,

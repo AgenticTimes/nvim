@@ -67,6 +67,9 @@ return {
     name = "disk-changed.nvim",
     lazy = false, -- FileChangedShell 兜底需常驻
     config = function()
+      -- 模块 init() 里挂 FileChangedShell / User PiBashWrite / CursorHold 监听;
+      -- plugin/*.lua 只注册命令, 需在启动时 require 才会装监听。
+      pcall(require, "disk_changed")
       vim.keymap.set("n", "<Leader>ad", ":DiskDiff<CR>", { desc = "Diff buffer vs disk" })
     end,
   },

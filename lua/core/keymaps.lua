@@ -813,7 +813,16 @@ local function git_unified_diff(sha, file)
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].swapfile = false
   vim.bo[buf].modifiable = true
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, out)
+  -- 不同代码文件之间加明显的分割线
+  local sep = string.rep("━", math.max(40, vim.api.nvim_win_get_width(0)))
+  local render = {}
+  for _, l in ipairs(out) do
+    if l:match("^diff %-%-git ") then
+      render[#render + 1] = sep
+    end
+    render[#render + 1] = l
+  end
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, render)
   vim.bo[buf].modifiable = false
   vim.bo[buf].filetype = "diff"
   pcall(vim.api.nvim_buf_set_name, buf, "git://show/" .. sha .. (file and ("/" .. file) or ""))
@@ -924,6 +933,7 @@ map("n", "<Leader>gV", function()
     "log",
     "--date=format:%Y-%m-%d %H:%M",
     "--pretty=format:%h%x09%cd%x09%s",
+    "--name-only",
     "--",
     ".",
   })
@@ -932,24 +942,24 @@ map("n", "<Leader>gV", function()
     return
   end
   local entries = {}
+  local cur
   for _, line in ipairs(raw) do
     line = line:gsub("\r$", "")
     if line ~= "" then
-      local sha, date, msg = line:match("^(%S+)\t(%S+ %S+)\t(.*)$")
-      if not sha then
-        sha, msg = line:match("^(%S+)%s+(.*)$")
-        date = ""
-      end
+      -- 头行 = sha \t 日期 时间 \t 标题；其余非空行 = 该 commit 的改动文件
+      local sha, date, msg = line:match("^(%x+)\t(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d)\t(.*)$")
       if sha then
-        entries[#entries + 1] = {
-          value = sha,
-          date = date or "",
-          msg = msg or "",
-          display = string.format("%s  %s  %s", date or "", sha, msg or ""),
-          ordinal = (date or "") .. " " .. sha .. " " .. (msg or ""),
-        }
+        cur = { value = sha, date = date, msg = msg, files = 0 }
+        entries[#entries + 1] = cur
+      elseif cur then
+        cur.files = cur.files + 1
       end
     end
+  end
+  for _, e in ipairs(entries) do
+    -- [N] = 该 commit 改动的文件数
+    e.display = string.format("%s  %s  [%d]  %s", e.date, e.value, e.files, e.msg)
+    e.ordinal = e.date .. " " .. e.value .. " " .. e.msg
   end
   if #entries == 0 then
     vim.notify("仓库里没有提交记录 (root=" .. root .. ")", vim.log.levels.WARN)

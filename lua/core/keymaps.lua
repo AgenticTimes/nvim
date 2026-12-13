@@ -807,7 +807,7 @@ local function git_unified_diff(sha, file)
     vim.notify("git show failed: " .. tostring(sha), vim.log.levels.WARN)
     return
   end
-  vim.cmd("botright new")
+  vim.cmd("tabnew")
   local buf = vim.api.nvim_get_current_buf()
   vim.bo[buf].buftype = "nofile"
   vim.bo[buf].bufhidden = "wipe"
@@ -818,7 +818,7 @@ local function git_unified_diff(sha, file)
   vim.bo[buf].filetype = "diff"
   pcall(vim.api.nvim_buf_set_name, buf, "git://show/" .. sha .. (file and ("/" .. file) or ""))
   vim.keymap.set("n", "q", function()
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    pcall(vim.cmd, "tabclose")
   end, { buffer = buf, desc = "close git diff" })
 end
 

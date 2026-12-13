@@ -95,8 +95,8 @@ map("n", "<Leader>aF", function()
 end, { desc = "pi: toggle fullscreen UI" })
 
 map({ "n", "x" }, "<Leader>as", from_visual(function()
-  require("pi.sessions").pick()
-end), { desc = "pi: pick session" })
+  require("pi.sessions").browse()
+end), { desc = "pi: browse sessions (<CR> open · r rename)" })
 
 map("n", "<Leader>aA", function()
   require("pi.review").accept_all()

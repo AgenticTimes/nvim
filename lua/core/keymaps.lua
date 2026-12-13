@@ -813,19 +813,79 @@ local function git_unified_diff(sha, file)
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].swapfile = false
   vim.bo[buf].modifiable = true
-  -- 不同代码文件之间加明显的分割线
   local sep = string.rep("━", math.max(40, vim.api.nvim_win_get_width(0)))
-  local render = {}
+
+  local function diff_path(l)
+    local a, b = l:match("^diff %-%-git a/(.-) b/(.+)$")
+    if a and b then
+      return b
+    end
+    local qa, qb = l:match('^diff %-%-git "a/(.-)" "b/(.+)"$')
+    if qa and qb then
+      return qb
+    end
+    return nil
+  end
+
+  local render, line_file, line_tgt = {}, {}, {}
+  local function push(l, f, tgt)
+    render[#render + 1] = l
+    line_file[#render] = f
+    line_tgt[#render] = tgt
+  end
+
+  local cur_file, new_ln, in_hunk = nil, 1, false
   for _, l in ipairs(out) do
     if l:match("^diff %-%-git ") then
-      render[#render + 1] = sep
+      cur_file = diff_path(l)
+      in_hunk, new_ln = false, 1
+      push(sep, cur_file, 1)
+      push(l, cur_file, 1)
+    elseif l:match("^@@ ") then
+      new_ln = tonumber(l:match("^@@ %-%d+,?%d* %+(%d+)")) or 1
+      in_hunk = true
+      push(l, cur_file, new_ln)
+    elseif in_hunk then
+      local c = l:sub(1, 1)
+      push(l, cur_file, new_ln)
+      if c == "+" or (c ~= "-" and c ~= "\\") then
+        new_ln = new_ln + 1
+      end
+    else
+      push(l, cur_file, 1)
     end
-    render[#render + 1] = l
   end
+
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, render)
   vim.bo[buf].modifiable = false
   vim.bo[buf].filetype = "diff"
   pcall(vim.api.nvim_buf_set_name, buf, "git://show/" .. sha .. (file and ("/" .. file) or ""))
+
+  -- gf / <CR>: 打开光标所在 diff 段对应的文件(工作区版本),跳到对应行
+  local function open_at_cursor()
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local f = line_file[row]
+    if not f or f == "" then
+      vim.notify("光标不在某个文件的 diff 段内", vim.log.levels.WARN)
+      return
+    end
+    local abs = f
+    if gv_root and gv_root ~= "" and not f:match("^/") then
+      abs = gv_root .. "/" .. f
+    end
+    if vim.fn.filereadable(abs) ~= 1 then
+      vim.notify("文件不存在(可能在该 commit 中被删除): " .. f, vim.log.levels.WARN)
+      return
+    end
+    vim.cmd("botright split " .. vim.fn.fnameescape(abs))
+    pcall(function()
+      vim.api.nvim_win_set_cursor(0, { math.max(1, line_tgt[row] or 1), 0 })
+    end)
+    pcall(vim.cmd, "normal! zz")
+  end
+  vim.keymap.set("n", "gf", open_at_cursor, { buffer = buf, desc = "open file at cursor" })
+  vim.keymap.set("n", "<CR>", open_at_cursor, { buffer = buf, desc = "open file at cursor" })
+
   vim.keymap.set("n", "q", function()
     pcall(vim.cmd, "tabclose")
   end, { buffer = buf, desc = "close git diff" })
